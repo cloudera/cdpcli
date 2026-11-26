@@ -5,7 +5,7 @@ x-products: CDP
 x-form-factors: public
 x-cdp-releases: PUBLIC
 info:
-  version: 0.9.165-dirty
+  version: 0.9.166-dirty
   title: Operational Database service
   license:
     name: Apache 2.0
@@ -972,6 +972,9 @@ definitions:
       architecture:
         description: Specifies the architecture of the cluster nodes.
         $ref: '#/definitions/ArchitectureType'
+      encryptionProfile:
+        type: string
+        description: The encryption profile name or CRN that manages the encryption of the database.
   DescribeDatabaseRequest:
     type: object
     description: request to get details of the database in a particular environment
