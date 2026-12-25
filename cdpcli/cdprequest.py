@@ -15,22 +15,24 @@
 # language governing permissions and limitations under the License.
 
 import functools
-from http.client import HTTPMessage
-from http.client import HTTPResponse
 import select
-import socket
 import sys
-from urllib.parse import urlsplit
-from urllib.parse import urlunsplit
+from http.client import HTTPMessage, HTTPResponse
+from urllib.parse import urlsplit, urlunsplit
+
+from requests import models
+from requests.sessions import REDIRECT_STATI
+from urllib3.connection import (
+    HTTPConnection,
+    VerifiedHTTPSConnection,
+)
+from urllib3.connectionpool import (
+    HTTPConnectionPool,
+    HTTPSConnectionPool,
+)
 
 from cdpcli.exceptions import UnseekableStreamError
 from cdpcli.utils import is_absolute_url
-from requests import models
-from requests.sessions import REDIRECT_STATI
-from urllib3.connection import HTTPConnection
-from urllib3.connection import VerifiedHTTPSConnection  # noqa
-from urllib3.connectionpool import HTTPConnectionPool   # noqa
-from urllib3.connectionpool import HTTPSConnectionPool  # noqa
 
 
 def _urljoin(endpoint_url, url_path):
@@ -157,7 +159,7 @@ class CdpPreparedRequest(models.PreparedRequest):
     """
     def __init__(self, original_request):
         self.original = original_request
-        super(CdpPreparedRequest, self).__init__()
+        super().__init__()
         self.hooks.setdefault('response', []).append(
             self.reset_stream_on_redirect)
 
@@ -185,7 +187,7 @@ class CdpPreparedRequest(models.PreparedRequest):
 
     def prepare_body(self, data, files, json=None):
         """Prepares the given HTTP body data."""
-        super(CdpPreparedRequest, self).prepare_body(data, files, json)
+        super().prepare_body(data, files, json)
 
         # Calculate the Content-Length by trying to seek the file as
         # requests cannot determine content length for some seekable file-like
@@ -246,7 +248,7 @@ class CdpHTTPConnection(HTTPConnection):
         # Otherwise we workaround the issue.
         self._set_hostport(self._tunnel_host, self._tunnel_port)
         self.send("CONNECT %s:%d HTTP/1.0\r\n" % (self.host, self.port))
-        for header, value in self._tunnel_headers.iteritems():
+        for header, value in self._tunnel_headers.items():
             self.send("%s: %s\r\n" % (header, value))
         self.send("\r\n")
         response = self.response_class(self.sock, strict=self.strict,
@@ -255,8 +257,8 @@ class CdpHTTPConnection(HTTPConnection):
 
         if code != 200:
             self.close()
-            raise socket.error("Tunnel connection failed: %d %s" %
-                               (code, message.strip()))
+            raise OSError("Tunnel connection failed: %d %s" %
+                          (code, message.strip()))
         while True:
             line = response.fp.readline()
             if not line:

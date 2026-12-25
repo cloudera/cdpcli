@@ -16,16 +16,10 @@
 
 import os
 
-from cdpcli import LIST_TYPE
-from cdpcli import MAP_TYPE
-from cdpcli import OBJECT_TYPE
-from cdpcli import SCALAR_TYPES
-from cdpcli import VERSION
-from cdpcli import xform_name
+from cdpcli import LIST_TYPE, MAP_TYPE, OBJECT_TYPE, SCALAR_TYPES, VERSION, xform_name
 from cdpcli.argprocess import ParamShorthandDocGen
 from cdpcli.extensions.paginate import add_paging_description
 from cdpcli.model import StringShape
-
 
 MANUAL_SECTION = '1'
 MANUAL_GROUP = 'CDP CLI'
@@ -77,7 +71,7 @@ def generate_doc(generator, help_command):
             generator.doc_relateditem(help_command, related_item)
 
 
-class CLIDocumentGenerator(object):
+class CLIDocumentGenerator:
 
     def __init__(self, help_command, show_hidden=False):
         self.help_command = help_command
@@ -481,21 +475,7 @@ class OperationDocumentGenerator(CLIDocumentGenerator):
                 doc.write('"%s": %s' % (member_name,
                                         self._json_example_value_name(member_model)))
                 need_comma = True
-            elif member_type_name == OBJECT_TYPE:
-                if need_comma:
-                    doc.write(',')
-                    doc.style.new_line()
-                doc.write('"%s": ' % member_name)
-                self._json_example(doc, member_model, stack)
-                need_comma = True
-            elif member_type_name == MAP_TYPE:
-                if need_comma:
-                    doc.write(',')
-                    doc.style.new_line()
-                doc.write('"%s": ' % member_name)
-                self._json_example(doc, member_model, stack)
-                need_comma = True
-            elif member_type_name == LIST_TYPE:
+            elif member_type_name in (OBJECT_TYPE, MAP_TYPE, LIST_TYPE):
                 if need_comma:
                     doc.write(',')
                     doc.style.new_line()
@@ -645,9 +625,9 @@ class OperationDocumentGenerator(CLIDocumentGenerator):
         doc_path = os.path.join(doc_path, operation) + '.rst'
         if os.path.isfile(doc_path):
             help_command.doc.style.h2('Examples')
-            fp = open(doc_path)
-            for line in fp.readlines():
-                help_command.doc.write(line)
+            with open(doc_path) as fp:
+                for line in fp:
+                    help_command.doc.write(line)
 
     def doc_form_factors(self, help_command):
         operation_model = help_command.obj
