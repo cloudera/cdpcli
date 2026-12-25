@@ -70,7 +70,7 @@ def get_uri(prefix, uri, parsed_globals):
         ca_bundle = getattr(parsed_globals, 'ca_bundle', None)
         if tls_verification and ca_bundle is not None:
             tls_verification = ca_bundle
-        r = requests.get(uri, verify=tls_verification)
+        r = requests.get(uri, verify=tls_verification, timeout=60)
         if r.status_code == 200:
             return r.text
         else:
