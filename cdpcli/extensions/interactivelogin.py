@@ -24,7 +24,7 @@ import uuid
 import webbrowser
 
 from cdpcli import CDP_ACCESS_KEY_ID_KEY_NAME, CDP_PRIVATE_KEY_KEY_NAME
-from cdpcli.endpoint import EndpointResolver
+from cdpcli.endpoint import DEFAULT_TIMEOUT, EndpointResolver
 from cdpcli.exceptions import DeviceLoginError, InteractiveLoginError, \
     MissingArgumentError, ProfileNotFound
 from cdpcli.extensions.commands import BasicCommand
@@ -310,7 +310,7 @@ class LoginCommand(BasicCommand):
 
     def _handle_device_login(self, login_url, client_id, context):
         # Authorize device for cdpcli login
-        authorize_device = requests.get(url=login_url)
+        authorize_device = requests.get(url=login_url, timeout=DEFAULT_TIMEOUT)
 
         if (authorize_device.status_code != 200):
             raise DeviceLoginError(err_msg=authorize_device.text)
@@ -319,8 +319,8 @@ class LoginCommand(BasicCommand):
         authorize_device_response = authorize_device.json()
         device_code = authorize_device_response.get('deviceCode')
         user_code = authorize_device_response.get('userCode')
-        device_login_timeout = authorize_device_response.get('expiresIn').get(
-            'low')
+        device_login_timeout = (authorize_device_response.get('expiresIn') or {}).get(
+            'low', DEFAULT_LOGIN_TIMEOUT)
         verification_url = authorize_device_response.get('verificationUrl')
         access_key_url = authorize_device_response.get('accessKeyUrl')
 
@@ -334,14 +334,16 @@ class LoginCommand(BasicCommand):
             "deviceCode": device_code,
             "userCode": user_code
         }
-        fetch_device_access_key = requests.post(url=access_key_url, data=data)
+        fetch_device_access_key = requests.post(
+            url=access_key_url, data=data, timeout=DEFAULT_TIMEOUT)
 
         device_login_timeout_time = time.time() + device_login_timeout
         while (fetch_device_access_key.status_code == 401 or
                fetch_device_access_key.status_code == 404) and \
                 time.time() < device_login_timeout_time:
             fetch_device_access_key = requests.post(url=access_key_url,
-                                                    data=data)
+                                                    data=data,
+                                                    timeout=DEFAULT_TIMEOUT)
             sleep(DEVICE_LOGIN_WAIT_SLEEP)
 
         # Write cdp api keys to config file

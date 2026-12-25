@@ -80,7 +80,7 @@ class YAMLFileLoader(object):
         with open(file_path, 'rb') as fp:
             payload_bytes = fp.read()
         return self._pickle_cache(
-            hashlib.sha1(payload_bytes).hexdigest(),
+            hashlib.sha256(payload_bytes).hexdigest(),
             lambda: self._ordered_load(payload_bytes.decode('utf-8')))
 
     def _pickle_cache(self, cache_key, func):

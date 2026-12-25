@@ -293,7 +293,8 @@ class ArgumentGenerator(object):
     def _generate_type_map(self, shape):
         key_shape = shape.key
         value_shape = shape.value
-        assert key_shape.type_name == 'string'
+        if key_shape.type_name != 'string':
+            raise ValueError(f'Invalid map key type: {key_shape.type_name}')
         return OrderedDict([
             ('KeyName', self.generate_skeleton(value_shape)),
         ])
