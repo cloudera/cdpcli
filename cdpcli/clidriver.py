@@ -14,54 +14,51 @@
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
 
-from collections import OrderedDict
 import copy
 import logging
 import platform
 import socket
 import sys
+from collections import OrderedDict
 
-from cdpcli import LIST_TYPE
-from cdpcli import RELEASE
-from cdpcli import VERSION
-from cdpcli import xform_name
-from cdpcli.argparser import ArgTableArgParser
-from cdpcli.argparser import MainArgParser
-from cdpcli.argparser import ServiceArgParser
+import urllib3.util.connection as urllib3_connection
+
+from cdpcli import LIST_TYPE, RELEASE, VERSION, xform_name
+from cdpcli.argparser import ArgTableArgParser, MainArgParser, ServiceArgParser
 from cdpcli.argprocess import unpack_argument
-from cdpcli.arguments import BooleanArgument
-from cdpcli.arguments import CLIArgument
-from cdpcli.arguments import CustomArgument
-from cdpcli.arguments import ListArgument
-from cdpcli.arguments import UnknownArgumentError
+from cdpcli.arguments import (
+    BooleanArgument,
+    CLIArgument,
+    CustomArgument,
+    ListArgument,
+    UnknownArgumentError,
+)
 from cdpcli.clicommand import CLICommand
-from cdpcli.client import ClientCreator
-from cdpcli.client import Context
+from cdpcli.client import ClientCreator, Context
 from cdpcli.config import Config
-from cdpcli.endpoint import EndpointCreator
-from cdpcli.endpoint import EndpointResolver
-from cdpcli.exceptions import ExtensionImportError
-from cdpcli.exceptions import InvalidConfiguredFormFactor
-from cdpcli.exceptions import ProfileNotFound
-from cdpcli.exceptions import WrongOpFormFactorError
-from cdpcli.exceptions import WrongSvcFormFactorError
+from cdpcli.endpoint import EndpointCreator, EndpointResolver
+from cdpcli.exceptions import (
+    ExtensionImportError,
+    InvalidConfiguredFormFactor,
+    ProfileNotFound,
+    WrongOpFormFactorError,
+    WrongSvcFormFactorError,
+)
 from cdpcli.extensions.arguments import OverrideRequiredArgsArgument
 from cdpcli.extensions.cliinputjson import add_cli_input_json
-from cdpcli.extensions.configure.classify import ClassifyDeployment
-from cdpcli.extensions.configure.classify import DeploymentType
+from cdpcli.extensions.configure.classify import ClassifyDeployment, DeploymentType
 from cdpcli.extensions.configure.configure import ConfigureCommand
 from cdpcli.extensions.generatecliskeleton import add_generate_skeleton
 from cdpcli.extensions.interactivelogin import LoginCommand
 from cdpcli.extensions.logout import LogoutCommand
-from cdpcli.extensions.outfile import add_outfile_params
-from cdpcli.extensions.outfile import outfile_writer
-from cdpcli.extensions.paginate import add_pagination_params
-from cdpcli.extensions.paginate import check_should_enable_pagination
+from cdpcli.extensions.outfile import add_outfile_params, outfile_writer
+from cdpcli.extensions.paginate import (
+    add_pagination_params,
+    check_should_enable_pagination,
+)
 from cdpcli.extensions.refdoc import RefdocCommand
 from cdpcli.formatter import get_formatter
-from cdpcli.help import OperationHelpCommand
-from cdpcli.help import ProviderHelpCommand
-from cdpcli.help import ServiceHelpCommand
+from cdpcli.help import OperationHelpCommand, ProviderHelpCommand, ServiceHelpCommand
 from cdpcli.loader import Loader
 from cdpcli.model import ServiceModel
 from cdpcli.paramfile import ParamFileVisitor
@@ -70,7 +67,6 @@ from cdpcli.parser import ResponseParserFactory
 from cdpcli.retryhandler import create_retry_handler
 from cdpcli.translate import build_retry_config
 from cdpcli.utils import get_extension_registers
-import urllib3.util.connection as urllib3_connection
 
 LOG = logging.getLogger('cdpcli.clidriver')
 ROOT_LOGGER = logging.getLogger('')
@@ -82,7 +78,7 @@ def main():
     return driver.main()
 
 
-class CLIDriver(object):
+class CLIDriver:
 
     def __init__(self):
         self._loader = Loader()
@@ -184,7 +180,7 @@ class CLIDriver(object):
                         endpoint_url = None
                 form_factor = \
                     ClassifyDeployment(endpoint_url).get_deployment_type().value
-        LOG.debug("Current form factor is {}".format(form_factor))
+        LOG.debug(f"Current form factor is {form_factor}")
         return form_factor
 
     def _filter_command_table_for_form_factor(self):
@@ -341,11 +337,10 @@ class CLIDriver(object):
         return retry_config
 
     def _warn_for_old_python(self):
-        if sys.version_info[0] < 3 or \
-                (sys.version_info[0] == 3 and sys.version_info[1] < 6):
-            LOG.warn('You are running the CDP CLI under Python %s. The CDP CLI '
-                     'now requires Python 3.6 or higher. Please upgrade now to '
-                     'avoid CLI errors.', sys.version)
+        if sys.version_info < (3, 6):
+            LOG.warning('You are running the CDP CLI under Python %s. The CDP CLI '
+                        'now requires Python 3.6 or higher. Please upgrade now to '
+                        'avoid CLI errors.', sys.version)
 
     def _warn_for_non_public_release(self):
         if RELEASE != 'PUBLIC':
@@ -353,10 +348,11 @@ class CLIDriver(object):
                 article = 'an'
             else:
                 article = 'a'
-            LOG.warn('You are running {0} {1} release of the CDP CLI, which '
-                     'has different capabilities from the standard public '
-                     'release. Find the public release at: '
-                     'https://pypi.org/project/cdpcli/'.format(article, RELEASE))
+            LOG.warning(
+                f'You are running {article} {RELEASE} release of '
+                'the CDP CLI, which has different capabilities from '
+                'the standard public release. Find the public release at: '
+                'https://pypi.org/project/cdpcli/')
 
 
 class ServiceCommand(CLICommand):
@@ -487,7 +483,7 @@ class FilteredServiceCommand(ServiceCommand):
             service_form_factors=', '.join(self._service_form_factors))
 
 
-class ServiceOperation(object):
+class ServiceOperation:
     ARG_TYPES = {
         LIST_TYPE: ListArgument,
         'boolean': BooleanArgument,
@@ -727,7 +723,7 @@ class FilteredServiceOperation(ServiceOperation):
             operation_form_factors=', '.join(self._operation_form_factors))
 
 
-class CLIOperationCaller(object):
+class CLIOperationCaller:
 
     def invoke(self,
                client_creator,

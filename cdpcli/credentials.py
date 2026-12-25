@@ -14,22 +14,25 @@
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
 
-from collections import namedtuple
 import json
 import logging
 import os
+from collections import namedtuple
 
-from cdpcli import CDP_ACCESS_KEY_ID_KEY_NAME, \
-                   CDP_ACCESS_TOKEN_KEY_NAME, \
-                   CDP_PRIVATE_KEY_KEY_NAME
-from cdpcli.auth import AccessTokenAuth
-from cdpcli.auth import Ed25519v1Auth
+from cdpcli import (
+    CDP_ACCESS_KEY_ID_KEY_NAME,
+    CDP_ACCESS_TOKEN_KEY_NAME,
+    CDP_PRIVATE_KEY_KEY_NAME,
+)
+from cdpcli.auth import AccessTokenAuth, Ed25519v1Auth
 from cdpcli.configloader import raw_config_parse
-from cdpcli.exceptions import ConfigNotFound
-from cdpcli.exceptions import MalformedCredentialsError
-from cdpcli.exceptions import NoCredentialsError
-from cdpcli.exceptions import PartialCredentialsError
-from cdpcli.exceptions import UnknownCredentialError
+from cdpcli.exceptions import (
+    ConfigNotFound,
+    MalformedCredentialsError,
+    NoCredentialsError,
+    PartialCredentialsError,
+    UnknownCredentialError,
+)
 
 LOG = logging.getLogger('cdpcli.credentials')
 ReadOnlyCredentials = namedtuple('ReadOnlyCredentials',
@@ -97,7 +100,7 @@ def get_credentials(context, parsed_globals=None):
     return resolver.load_credentials()
 
 
-class Credentials(object):
+class Credentials:
     """
     Holds the credentials needed to authenticate requests.
     """
@@ -119,7 +122,7 @@ class Credentials(object):
                                    self.method)
 
 
-class CredentialProvider(object):
+class CredentialProvider:
 
     # Implementations must provide a method.
     METHOD = None
@@ -148,7 +151,7 @@ class EnvProvider(CredentialProvider):
     ACCESS_TOKEN_ENV_VAR = 'CDP_ACCESS_TOKEN'
 
     def __init__(self, environ=None, mapping=None):
-        super(EnvProvider, self).__init__()
+        super().__init__()
         if environ is None:
             environ = os.environ
         self.environ = environ
@@ -189,9 +192,10 @@ class EnvProvider(CredentialProvider):
                     private_key_value = private_key
                 else:
                     raise NoCredentialsError(
-                        err_msg='Private key file {} does not exist'.format(private_key))
+                        err_msg=f'Private key file {private_key} does not exist')
             else:
-                private_key_value = open(private_key).read()
+                with open(private_key) as f:
+                    private_key_value = f.read()
             return Credentials(access_key_id=access_key_id,
                                private_key=private_key_value,
                                method=self.METHOD)
@@ -200,7 +204,7 @@ class EnvProvider(CredentialProvider):
                 self.environ, self._mapping[ACCESS_TOKEN])
             LOG.info('Found access token in environment variables.')
             if not AccessTokenAuth.is_access_token(access_token):
-                LOG.debug('Invalid access token {}'.format(access_token))
+                LOG.debug(f'Invalid access token {access_token}')
                 raise NoCredentialsError(
                     err_msg='Invalid access token (see debug log for value)')
             return Credentials(access_token=access_token,
@@ -209,7 +213,7 @@ class EnvProvider(CredentialProvider):
             return None
 
 
-class CredentialResolver(object):
+class CredentialResolver:
 
     def __init__(self, providers):
         self.providers = providers
@@ -277,8 +281,10 @@ class CredentialResolver(object):
 
         err_msg = "No credentials found anywhere in chain"
         if creds_expanded_path:
-            err_msg += ". The shared credentials file should be stored at {}"\
-                .format(creds_expanded_path)
+            err_msg += (
+                ". The shared credentials file should be stored at "
+                f"{creds_expanded_path}"
+            )
 
         raise NoCredentialsError(err_msg=err_msg)
 
@@ -287,7 +293,7 @@ class AuthConfigFile(CredentialProvider):
     METHOD = 'auth_config_file'
 
     def __init__(self, conf):
-        super(AuthConfigFile, self).__init__()
+        super().__init__()
         self._conf = conf
 
     def load(self):
@@ -299,9 +305,10 @@ class AuthConfigFile(CredentialProvider):
 
         if not os.path.isfile(self._conf):
             raise NoCredentialsError(
-                err_msg="Config file {} not found".format(self._conf))
+                err_msg=f"Config file {self._conf} not found")
         try:
-            conf = json.loads(open(self._conf).read())
+            with open(self._conf) as f:
+                conf = json.loads(f.read())
         except Exception:
             LOG.debug("Could not read conf: %s", exc_info=True)
             return None
@@ -344,7 +351,7 @@ class SharedCredentialProvider(CredentialProvider):
         try:
             available_creds = raw_config_parse(self._creds_filename)
         except ConfigNotFound:
-            LOG.debug("Shared credentials file {} not found".format(self._creds_filename))
+            LOG.debug(f"Shared credentials file {self._creds_filename} not found")
             return None
         if self._profile_name in available_creds:
             config = available_creds[self._profile_name]
